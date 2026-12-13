@@ -127,6 +127,13 @@ arm64|aarch64|arm64e) HOST_ARCH=arm64 ;;
 x86_64) HOST_ARCH=x86_64 ;;
 *) fail "unsupported host architecture: $(uname -m)" ;;
 esac
+# FEXCore configures only for arm64 hosts unless its own x86-64 host escape
+# hatch is enabled. FEXCore is a macOS-only product: the iOS runtime never
+# links it, but the shared dependency prefix still builds it on every host.
+FEX_HOST_ARG=
+if [ "$HOST_ARCH" = x86_64 ]; then
+	FEX_HOST_ARG=-DENABLE_X86_HOST_DEBUG=ON
+fi
 
 . "$ROOT_DIR/dependencies/build-common.sh"
 
@@ -477,6 +484,7 @@ cmake_setup "$SOURCES/fex" "$BUILDS/fex" \
 	-DTUNE_CPU=none -DTUNE_ARCH=generic \
 	-DHAS_CLANG_PRESERVE_ALL=OFF \
 	-DENABLE_LTO=OFF -DENABLE_CCACHE=OFF \
+	$FEX_HOST_ARG \
 	-DENABLE_FEX_ALLOCATOR=OFF -DENABLE_JEMALLOC_GLIBC_ALLOC=OFF \
 	-DENABLE_OFFLINE_TELEMETRY=OFF -DENABLE_GDB_SYMBOLS=OFF \
 	-DBUILD_TESTING=OFF -DBUILD_FEXCONFIG=OFF -DBUILD_THUNKS=OFF \
