@@ -576,9 +576,15 @@ if [ "$SOFTWARE" -eq 0 ]; then
 	MESA_LLVM_ARGS="-Dllvm=disabled"
 else
 	LLVM_PREFIX="$TEMP_ROOT/llvm"
-	"$ROOT_DIR/dependencies/build-apple-gpu-llvm.sh" \
-		--archive "$LLVM_ARCHIVE" --prefix "$LLVM_PREFIX" \
-		--work-root "$TEMP_ROOT/llvm-work" --jobs "$JOBS"
+	if [ "$PLATFORM" = ios-software ]; then
+		UML_LLVM_SDK=device "$ROOT_DIR/dependencies/build-apple-gpu-llvm.sh" \
+			--archive "$LLVM_ARCHIVE" --prefix "$LLVM_PREFIX" \
+			--work-root "$TEMP_ROOT/llvm-work" --jobs "$JOBS"
+	else
+		"$ROOT_DIR/dependencies/build-apple-gpu-llvm.sh" \
+			--archive "$LLVM_ARCHIVE" --prefix "$LLVM_PREFIX" \
+			--work-root "$TEMP_ROOT/llvm-work" --jobs "$JOBS"
+	fi
 	# The cross file names the llvm-config that describes the Simulator
 	# libraries; the helper installed the one built for this machine.
 	awk -v llvm_config="$LLVM_PREFIX/bin/llvm-config" '

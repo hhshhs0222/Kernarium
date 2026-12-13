@@ -89,8 +89,19 @@ VERSION=${TOP#llvm-project-}
 VERSION=${VERSION%.src}
 
 NATIVE_SDK=$($XCRUN --sdk macosx --show-sdk-path)
-SIMULATOR_SDK=$($XCRUN --sdk iphonesimulator --show-sdk-path)
-[ -d "$NATIVE_SDK" ] && [ -d "$SIMULATOR_SDK" ] ||
+# UML_LLVM_SDK=device builds the cross libraries for a physical iOS device, so
+# the device's software renderer (llvmpipe) links libraries of its own ABI. The
+# default remains the Simulator's.
+LLVM_SDK=${UML_LLVM_SDK:-simulator}
+if [ "$LLVM_SDK" = device ]; then
+	TARGET_SDK=$($XCRUN --sdk iphoneos --show-sdk-path)
+	TARGET_TRIPLE="arm64-apple-ios$DEPLOYMENT_TARGET"
+else
+	TARGET_SDK=$($XCRUN --sdk iphonesimulator --show-sdk-path)
+	TARGET_TRIPLE="arm64-apple-ios$DEPLOYMENT_TARGET-simulator"
+fi
+SIMULATOR_SDK=$TARGET_SDK
+[ -d "$NATIVE_SDK" ] && [ -d "$TARGET_SDK" ] ||
 	fail "xcrun returned an invalid SDK"
 CC=$($XCRUN --sdk macosx --find clang)
 CXX=$($XCRUN --sdk macosx --find clang++)
@@ -156,8 +167,8 @@ LLVM_STEP=simulator-configure
 llvm_cmake -S "$SOURCE/llvm" -B "$SIMULATOR_BUILD" "$@" \
 	-DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT="$SIMULATOR_SDK" \
 	-DCMAKE_OSX_DEPLOYMENT_TARGET="$DEPLOYMENT_TARGET" \
-	-DLLVM_HOST_TRIPLE="arm64-apple-ios$DEPLOYMENT_TARGET-simulator" \
-	-DLLVM_DEFAULT_TARGET_TRIPLE="arm64-apple-ios$DEPLOYMENT_TARGET-simulator" \
+	-DLLVM_HOST_TRIPLE="$TARGET_TRIPLE" \
+	-DLLVM_DEFAULT_TARGET_TRIPLE="$TARGET_TRIPLE" \
 	-DLLVM_TARGET_ARCH=AArch64 \
 	-DLLVM_TABLEGEN="$NATIVE_BUILD/bin/llvm-tblgen" \
 	-DLLVM_NATIVE_TOOL_DIR="$NATIVE_BUILD/bin" \
