@@ -39,6 +39,7 @@ file(READ "${REPLY_ROOT}/${CACHE_FILE}" CACHE_JSON)
 # A tree that names no platform is held to the iOS rules.
 set(APPLE_PLATFORM "unset")
 set(GPU_SOFTWARE_RENDERER_CACHE "")
+set(DEVICE_SOFTWARE_CACHE "")
 string(JSON CACHE_ENTRY_COUNT LENGTH "${CACHE_JSON}" entries)
 foreach(INDEX RANGE 0 ${CACHE_ENTRY_COUNT})
     if(INDEX EQUAL CACHE_ENTRY_COUNT)
@@ -49,6 +50,9 @@ foreach(INDEX RANGE 0 ${CACHE_ENTRY_COUNT})
         string(JSON APPLE_PLATFORM GET "${CACHE_JSON}" entries ${INDEX} value)
     elseif(CACHE_ENTRY_NAME STREQUAL "UML_GPU_SOFTWARE_RENDERER")
         string(JSON GPU_SOFTWARE_RENDERER_CACHE
+            GET "${CACHE_JSON}" entries ${INDEX} value)
+    elseif(CACHE_ENTRY_NAME STREQUAL "UML_APPLE_GPU_SOFTWARE")
+        string(JSON DEVICE_SOFTWARE_CACHE
             GET "${CACHE_JSON}" entries ${INDEX} value)
     endif()
 endforeach()
@@ -361,7 +365,11 @@ endfunction()
 # the prefix that carries the Simulator's platform contract.
 set(GPU_SOFTWARE_RENDERER_CONTRACT
     "share/uml-dependencies/ios-simulator-gpu-software-arm64.tsv")
+# A physical device may take the software variant too: its own prefix, the
+# same CPU rasterizers cross compiled for arm64 iOS, selected with
+# UML_APPLE_GPU_SOFTWARE for a chip without Metal 4.
 if(NOT APPLE_PLATFORM STREQUAL "ios-simulator" AND
+   NOT DEVICE_SOFTWARE_CACHE AND
    GPU_SOFTWARE_RENDERER_CACHE)
     message(FATAL_ERROR
         "Simulator-only software GPU renderer in a "
@@ -436,7 +444,7 @@ foreach(INDEX RANGE 0 ${TARGET_COUNT})
         list(GET TARGET_NAMES ${INDEX} AUDITED_TARGET_NAME)
         uml_audit_macos_only_x86_jit("${AUDITED_TARGET_NAME}" "${TARGET_JSON}")
     endif()
-    if(NOT APPLE_PLATFORM STREQUAL "ios-simulator")
+    if(NOT APPLE_PLATFORM STREQUAL "ios-simulator" AND NOT DEVICE_SOFTWARE_CACHE)
         list(GET TARGET_NAMES ${INDEX} AUDITED_TARGET_NAME)
         uml_audit_simulator_only_software_renderer(
             "${AUDITED_TARGET_NAME}" "${TARGET_JSON}")
