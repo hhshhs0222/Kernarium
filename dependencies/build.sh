@@ -123,8 +123,9 @@ esac
 [ "$JOBS" -gt 0 ] || fail "jobs must be a positive integer"
 [ "$(uname -s)" = Darwin ] || fail "the host dependency build requires macOS"
 case "$(uname -m)" in
-arm64|aarch64) ;;
-*) fail "the host dependency build currently requires arm64" ;;
+arm64|aarch64|arm64e) HOST_ARCH=arm64 ;;
+x86_64) HOST_ARCH=x86_64 ;;
+*) fail "unsupported host architecture: $(uname -m)" ;;
 esac
 
 . "$ROOT_DIR/dependencies/build-common.sh"
@@ -311,7 +312,7 @@ cmake_setup()
 		-DCMAKE_INSTALL_PREFIX="$PREFIX" \
 		-DCMAKE_INSTALL_LIBDIR=lib \
 		-DCMAKE_OSX_SYSROOT="$SDK_ROOT" \
-		-DCMAKE_OSX_ARCHITECTURES=arm64 \
+		-DCMAKE_OSX_ARCHITECTURES="$HOST_ARCH" \
 		-DCMAKE_OSX_DEPLOYMENT_TARGET="$DEPLOYMENT_TARGET" \
 		-DCMAKE_FIND_USE_PACKAGE_REGISTRY=OFF \
 		-DCMAKE_FIND_USE_SYSTEM_PACKAGE_REGISTRY=OFF \
@@ -539,7 +540,7 @@ done
 {
 	printf 'schema\t2\n'
 	printf 'platform\tmacos\n'
-	printf 'architecture\tarm64\n'
+	printf 'architecture\t%s\n' "$HOST_ARCH"
 	printf 'linkage\tstatic\n'
 	printf 'deployment_target\t%s\n' "$DEPLOYMENT_TARGET"
 	printf 'sdk_version\t%s\n' "$SDK_VERSION"

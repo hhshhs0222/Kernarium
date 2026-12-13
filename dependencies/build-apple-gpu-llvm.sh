@@ -89,6 +89,11 @@ VERSION=${TOP#llvm-project-}
 VERSION=${VERSION%.src}
 
 NATIVE_SDK=$($XCRUN --sdk macosx --show-sdk-path)
+case "$(uname -m)" in
+arm64|aarch64|arm64e) NATIVE_ARCH=arm64 ;;
+x86_64) NATIVE_ARCH=x86_64 ;;
+*) fail "unsupported LLVM build host architecture: $(uname -m)" ;;
+esac
 # UML_LLVM_SDK=device builds the cross libraries for a physical iOS device, so
 # the device's software renderer (llvmpipe) links libraries of its own ABI. The
 # default remains the Simulator's.
@@ -135,7 +140,6 @@ set -- -G Ninja -DCMAKE_BUILD_TYPE=Release \
 	-DCMAKE_C_COMPILER="$CC" -DCMAKE_CXX_COMPILER="$CXX" \
 	"-DCMAKE_IGNORE_PREFIX_PATH=/opt/homebrew;/usr/local" \
 	-DCMAKE_FIND_USE_SYSTEM_ENVIRONMENT_PATH=OFF \
-	-DCMAKE_OSX_ARCHITECTURES=arm64 \
 	-DLLVM_TARGETS_TO_BUILD=AArch64 \
 	-DLLVM_ENABLE_PROJECTS= -DLLVM_ENABLE_RUNTIMES= \
 	-DLLVM_ENABLE_RTTI=ON -DLLVM_ENABLE_ASSERTIONS=OFF \
@@ -153,6 +157,7 @@ NATIVE_BUILD="$WORK_ROOT/llvm-native"
 SIMULATOR_BUILD="$WORK_ROOT/llvm-simulator"
 LLVM_STEP=native-configure
 llvm_cmake -S "$SOURCE/llvm" -B "$NATIVE_BUILD" "$@" \
+	-DCMAKE_OSX_ARCHITECTURES="$NATIVE_ARCH" \
 	-DCMAKE_OSX_DEPLOYMENT_TARGET="$NATIVE_DEPLOYMENT_TARGET" \
 	-DCMAKE_OSX_SYSROOT="$NATIVE_SDK"
 LLVM_STEP=native-build
@@ -165,6 +170,7 @@ llvm_cmake --build "$NATIVE_BUILD" -j "$JOBS" \
 # static and unaffected.
 LLVM_STEP=simulator-configure
 llvm_cmake -S "$SOURCE/llvm" -B "$SIMULATOR_BUILD" "$@" \
+	-DCMAKE_OSX_ARCHITECTURES=arm64 \
 	-DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT="$SIMULATOR_SDK" \
 	-DCMAKE_OSX_DEPLOYMENT_TARGET="$DEPLOYMENT_TARGET" \
 	-DLLVM_HOST_TRIPLE="$TARGET_TRIPLE" \

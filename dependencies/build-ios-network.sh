@@ -82,8 +82,8 @@ esac
 [ "$JOBS" -gt 0 ] || fail "jobs must be a positive integer"
 [ "$(uname -s)" = Darwin ] || fail "the network build requires macOS"
 case "$(uname -m)" in
-arm64|aarch64) ;;
-*) fail "the iOS network build requires an arm64 host" ;;
+arm64|aarch64|arm64e|x86_64) ;;
+*) fail "the iOS network build requires a 64-bit macOS host" ;;
 esac
 case "$PLATFORM" in
 ios-simulator)

@@ -15,7 +15,7 @@ jobs:
     env:
       UML_DEVICE_SOFTWARE_GRAPHICS: "1"
       UML_XCFRAMEWORK_DEVICE_ONLY: "1"
-      UML_DEPENDENCY_PREFIX: ${{ github.workspace }}/.build/dependencies/macos-arm64-26
+      UML_DEPENDENCY_PREFIX: ${{ github.workspace }}/.build/dependencies/macos-${{ runner.arch == 'X64' && 'x86_64' || 'arm64' }}-26
     steps:
       - uses: actions/checkout@v4
 
@@ -61,7 +61,7 @@ jobs:
         run: |
           set -o pipefail
           sh dependencies/build.sh --source-root external/sources \
-            --prefix .build/dependencies/macos-arm64-26 --jobs 3 2>&1 | tail -30
+            --prefix "$UML_DEPENDENCY_PREFIX" --jobs 3 2>&1 | tail -30
           sh dependencies/build-ios-network.sh --platform ios \
             --source-root external/sources \
             --prefix .build/dependencies/ios-device-arm64/network \
