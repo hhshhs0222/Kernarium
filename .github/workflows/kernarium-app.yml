@@ -20,7 +20,8 @@ jobs:
           path: |
             .build/dependencies
             .build/dependency-cache
-          key: deps-${{ hashFiles('dependencies/**', 'scripts/**') }}
+          key: deps-v1
+          restore-keys: deps-
 
       - name: Toolchain
         run: |
@@ -71,7 +72,8 @@ jobs:
           set -o pipefail
           cmake --preset kernarium-ios-device-android \
             -DUML_ANDROID17_KERNEL_ARTIFACT_DIR="$UML_ANDROID17_KERNEL_ARTIFACT_DIR" \
-            -DUML_DEPENDENCY_PREFIX="$UML_DEPENDENCY_PREFIX" 2>&1 | tail -40
+            -DUML_DEPENDENCY_PREFIX="$UML_DEPENDENCY_PREFIX" \
+            -DUML_APPLE_GPU_SOFTWARE=ON 2>&1 | tail -40
           cmake --build --preset kernarium-ios-device-android 2>&1 | tail -40
 
       - name: Package frameworks

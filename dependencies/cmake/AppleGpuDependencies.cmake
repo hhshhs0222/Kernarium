@@ -7,7 +7,12 @@ include_guard(GLOBAL)
 # KosmicKrisp, so its prefix is the software variant: Mesa's llvmpipe
 # rasterizer (and softpipe) on the CPU, no Vulkan driver and no Venus. The
 # platform alone selects it; no cache option does.
+set(UML_APPLE_GPU_SOFTWARE OFF CACHE BOOL
+    "The Apple GPU prefix is the software variant: no Metal 4 device, so Mesa's CPU rasterizers draw the guest")
 set(_uml_apple_gpu_software FALSE)
+if(UML_APPLE_GPU_SOFTWARE)
+    set(_uml_apple_gpu_software TRUE)
+endif()
 if(UML_APPLE_PLATFORM STREQUAL "macos")
     set(_uml_apple_gpu_default_prefix
         "${PROJECT_SOURCE_DIR}/.build/dependencies/apple-gpu-vulkan-experiment/macos-arm64")
