@@ -9,6 +9,8 @@ jobs:
     timeout-minutes: 350
     env:
       UML_DEVICE_SOFTWARE_GRAPHICS: "1"
+      UML_XCFRAMEWORK_DEVICE_ONLY: "1"
+      UML_DEPENDENCY_PREFIX: ${{ github.workspace }}/.build/dependencies/macos-arm64-26
     steps:
       - uses: actions/checkout@v4
 
@@ -51,13 +53,17 @@ jobs:
           curl -L --retry 3 -o kernel-bundle/kernel.tar.gz \
             https://github.com/imxieyi/Kernarium/releases/download/andarium-1.2/android-6.18-arm64-4k-order3-fix-d1.tar.gz
           tar -xzf kernel-bundle/kernel.tar.gz -C kernel-bundle
-          find kernel-bundle -maxdepth 3 | head -20
+          dir=$(find kernel-bundle -maxdepth 1 -type d -name 'android-6.18-*' | head -1)
+          [ -n "$dir" ] || { echo "no kernel artifact directory"; exit 1; }
+          echo "UML_ANDROID17_KERNEL_ARTIFACT_DIR=$PWD/$dir" >> "$GITHUB_ENV"
+          find "$dir" -maxdepth 2 | head -20
 
       - name: Configure and build runtime
         run: |
           set -o pipefail
           cmake --preset kernarium-ios-device-android \
-            -DUML_ANDROID17_KERNEL_ARTIFACT_DIR="$PWD/kernel-bundle" 2>&1 | tail -40
+            -DUML_ANDROID17_KERNEL_ARTIFACT_DIR="$UML_ANDROID17_KERNEL_ARTIFACT_DIR" \
+            -DUML_DEPENDENCY_PREFIX="$UML_DEPENDENCY_PREFIX" 2>&1 | tail -40
           cmake --build --preset kernarium-ios-device-android 2>&1 | tail -40
 
       - name: Package frameworks

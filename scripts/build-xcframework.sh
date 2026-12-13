@@ -250,17 +250,29 @@ staged_output="$package_stage/UMLEmulator.xcframework"
 macos_install=''
 ios_install=''
 ios_simulator_install=''
+# A device-only package (UML_XCFRAMEWORK_DEVICE_ONLY=1) leaves the Simulator
+# slice out, so a build that has no Simulator GPU prefix needs no second
+# software renderer.
+DEVICE_ONLY=${UML_XCFRAMEWORK_DEVICE_ONLY:-0}
 build_slice macos
 build_slice ios
-build_slice ios-simulator
+if [ "$DEVICE_ONLY" = 1 ]; then
+	# Stage the two device-relevant slices.
+	python3 -B "$xcframework_stager" \
+		--slice "macos=$macos_install" \
+		--slice "ios=$ios_install" \
+		--output "$staged_output"
+else
+	build_slice ios-simulator
 
-# Stage the documented v1.0 layout directly so all supported static-library
-# slices and public headers can be consumed through one XCFramework.
-python3 -B "$xcframework_stager" \
-	--slice "macos=$macos_install" \
-	--slice "ios=$ios_install" \
-	--slice "ios-simulator=$ios_simulator_install" \
-	--output "$staged_output"
+	# Stage the documented v1.0 layout directly so all supported static-library
+	# slices and public headers can be consumed through one XCFramework.
+	python3 -B "$xcframework_stager" \
+		--slice "macos=$macos_install" \
+		--slice "ios=$ios_install" \
+		--slice "ios-simulator=$ios_simulator_install" \
+		--output "$staged_output"
+fi
 
 # The staged Info.plist describes exactly the three supported arm64 slices.
 if ! python3 -B - "$staged_output/Info.plist" <<'EOF'
@@ -274,22 +286,27 @@ slices = sorted(
      library["LibraryIdentifier"], library["SupportedArchitectures"],
      library["LibraryPath"], library["HeadersPath"])
     for library in libraries)
+device_only = __import__("os").environ.get("UML_XCFRAMEWORK_DEVICE_ONLY") == "1"
+identities = (("ios", "", "ios-arm64"), ("macos", "", "macos-arm64"))
+if not device_only:
+    identities = (("ios", "", "ios-arm64"),
+                  ("ios", "simulator", "ios-arm64-simulator"),
+                  ("macos", "", "macos-arm64"))
 expected = [
     (platform, variant, identifier, ["arm64"], "libuml_emulator.a", "Headers")
-    for platform, variant, identifier in (
-        ("ios", "", "ios-arm64"),
-        ("ios", "simulator", "ios-arm64-simulator"),
-        ("macos", "", "macos-arm64"))]
+    for platform, variant, identifier in identities]
 if slices != expected:
     sys.exit(f"unexpected XCFramework slices: {slices}")
 EOF
 then
-	fail "XCFramework Info.plist does not describe the three supported slices"
+	fail "XCFramework Info.plist does not describe the supported slices"
 fi
 
 verify_final_slice macos macos-arm64
 verify_final_slice ios ios-arm64
-verify_final_slice ios-simulator ios-arm64-simulator
+if [ "$DEVICE_ONLY" != 1 ]; then
+	verify_final_slice ios-simulator ios-arm64-simulator
+fi
 build_consumer macos Xcode "$work_root/final-xcode-consumer/macos" \
 	-DUML_EMULATOR_XCFRAMEWORK="$staged_output"
 
