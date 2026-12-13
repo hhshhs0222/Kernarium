@@ -14,7 +14,7 @@ jobs:
 
       - name: Toolchain
         run: |
-          brew list meson >/dev/null 2>&1 || brew install meson autoconf automake libtool pkg-config gettext
+          brew list meson >/dev/null 2>&1 || brew install meson autoconf automake libtool pkg-config gettext groff
           python3 -m pip install --user --break-system-packages mako packaging pyyaml 2>/dev/null \
             || python3 -m pip install --user mako packaging pyyaml
           cmake --version | head -1; meson --version; ninja --version
