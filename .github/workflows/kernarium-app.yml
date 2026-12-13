@@ -2,10 +2,15 @@ name: kernarium-app
 
 on:
   workflow_dispatch:
+    inputs:
+      runner:
+        description: "Runner label to build on (macos-26 or macos-15)"
+        required: false
+        default: macos-26
 
 jobs:
   app:
-    runs-on: macos-26
+    runs-on: ${{ inputs.runner || 'macos-26' }}
     timeout-minutes: 350
     env:
       UML_DEVICE_SOFTWARE_GRAPHICS: "1"
@@ -13,6 +18,20 @@ jobs:
       UML_DEPENDENCY_PREFIX: ${{ github.workspace }}/.build/dependencies/macos-arm64-26
     steps:
       - uses: actions/checkout@v4
+
+      - name: Select Xcode 26
+        run: |
+          set -euo pipefail
+          newest=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1 || true)
+          if [ -z "$newest" ]; then
+            echo "no Xcode 26 toolchain on this runner image:" >&2
+            ls -d /Applications/Xcode*.app >&2 || true
+            xcodebuild -version >&2 || true
+            exit 1
+          fi
+          sudo xcode-select -s "$newest"
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
 
       - name: Cache dependency prefixes
         uses: actions/cache@v4
