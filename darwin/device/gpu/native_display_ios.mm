@@ -20,6 +20,16 @@
 #include <cstdio>
 #include <cstdlib>
 
+/* iOS 27 gives the window scene its own display link. An SDK older than
+ * iOS 27 does not declare that method, so the build declares it here: the
+ * selector is sent only inside the availability guard below. */
+#if __IPHONE_OS_VERSION_MAX_ALLOWED < 270000
+@interface UIWindowScene (UMLSceneDisplayLink)
+- (CADisplayLink*)displayLinkWithTarget:(id)target selector:(SEL)selector
+    API_AVAILABLE(ios(27.0));
+@end
+#endif
+
 namespace uml::gpu {
 namespace {
 

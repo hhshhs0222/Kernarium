@@ -162,6 +162,7 @@ PhotoOutputFacts keepStillOrientation(AVCapturePhotoOutput* output, const Presen
 std::uint8_t aspectRatiosOf(AVCaptureDeviceFormat* format)
 {
     std::uint8_t mask = 0;
+#if __IPHONE_OS_VERSION_MAX_ALLOWED >= 270000
     for (AVCaptureAspectRatio ratio in format.supportedDynamicAspectRatios) {
         if ([ratio isEqualToString:AVCaptureAspectRatio1x1]) mask |= aspectRatioBit(CameraAspectRatio::r1x1);
         else if ([ratio isEqualToString:AVCaptureAspectRatio16x9]) mask |= aspectRatioBit(CameraAspectRatio::r16x9);
@@ -169,6 +170,7 @@ std::uint8_t aspectRatiosOf(AVCaptureDeviceFormat* format)
         else if ([ratio isEqualToString:AVCaptureAspectRatio4x3]) mask |= aspectRatioBit(CameraAspectRatio::r4x3);
         else if ([ratio isEqualToString:AVCaptureAspectRatio3x4]) mask |= aspectRatioBit(CameraAspectRatio::r3x4);
     }
+#endif
     return mask;
 }
 
@@ -202,10 +204,12 @@ CameraDeviceType deviceTypeOf(AVCaptureDeviceType type)
     if ([type isEqualToString:AVCaptureDeviceTypeBuiltInDualWideCamera]) return CameraDeviceType::dualWide;
     if ([type isEqualToString:AVCaptureDeviceTypeBuiltInTripleCamera]) return CameraDeviceType::triple;
     if ([type isEqualToString:AVCaptureDeviceTypeExternal]) return CameraDeviceType::external;
+    #if __IPHONE_OS_VERSION_MAX_ALLOWED >= 270000
     if (@available(iOS 27.1, *)) {
         if ([type isEqualToString:AVCaptureDeviceTypeBuiltInOuterUltraWideCamera]) return CameraDeviceType::outerUltraWide;
         if ([type isEqualToString:AVCaptureDeviceTypeBuiltInInnerUltraWideCamera]) return CameraDeviceType::innerUltraWide;
     }
+#endif
     return CameraDeviceType::other;
 }
 
@@ -450,11 +454,13 @@ std::vector<Entry> discover()
     // constants are null, so they are named only where they exist. The
     // application's Camera row asks the same types for a front camera
     // (Andarium's SystemCameraSource.hasFrontCamera).
+    #if __IPHONE_OS_VERSION_MAX_ALLOWED >= 270000
     if (@available(iOS 27.1, *)) {
         [types addObjectsFromArray:@[
             AVCaptureDeviceTypeBuiltInOuterUltraWideCamera, AVCaptureDeviceTypeBuiltInInnerUltraWideCamera
         ]];
     }
+#endif
 #endif
     AVCaptureDeviceDiscoverySession* session =
         [AVCaptureDeviceDiscoverySession discoverySessionWithDeviceTypes:types
@@ -471,7 +477,9 @@ std::vector<Entry> discover()
             const CMVideoDimensions dimensions = CMVideoFormatDescriptionGetDimensions(format.formatDescription);
             squareFormats = squareFormats || (dimensions.width > 0 && dimensions.width == dimensions.height);
 #if TARGET_OS_IOS
+#if __IPHONE_OS_VERSION_MAX_ALLOWED >= 270000
             dynamicRatios = dynamicRatios || format.supportedDynamicAspectRatios.count != 0;
+#endif
 #endif
         }
     }
@@ -494,20 +502,23 @@ std::vector<Entry> discover()
         if ([type isEqualToString:AVCaptureDeviceTypeBuiltInWideAngleCamera]) info.lens = CameraLensKind::wide;
 #if TARGET_OS_IOS
         bool ultraWide = [type isEqualToString:AVCaptureDeviceTypeBuiltInUltraWideCamera];
-        if (@available(iOS 27.1, *))
+#if __IPHONE_OS_VERSION_MAX_ALLOWED >= 270000
+        if (@available(iOS 27.1, *)) {
             ultraWide = ultraWide || [type isEqualToString:AVCaptureDeviceTypeBuiltInOuterUltraWideCamera] ||
                 [type isEqualToString:AVCaptureDeviceTypeBuiltInInnerUltraWideCamera];
+        }
+#endif
         if (ultraWide) info.lens = CameraLensKind::ultraWide;
         else if ([type isEqualToString:AVCaptureDeviceTypeBuiltInTelephotoCamera]) info.lens = CameraLensKind::telephoto;
         else if (device.virtualDevice) info.lens = CameraLensKind::zoom;
         if (info.position == CameraPosition::external) info.lens = CameraLensKind::external;
-#endif
         info.autofocus = [device isFocusModeSupported:AVCaptureFocusModeContinuousAutoFocus];
         // A front camera's flash is the screen's, which no guest camera unit models.
         info.flash = device.hasFlash && info.position != CameraPosition::front;
         info.torch = device.hasTorch;
         const bool zoomCamera = info.lens == CameraLensKind::zoom;
-        entry.mounting = {info.sensorOrientation, 0, false};
+        entry.mounting = {info.sensorOrientation, 0, false}
+#endif;
         entry.discovered.position = info.position;
         entry.discovered.frontDevices = frontDevices;
         entry.discovered.squareFormats = squareFormats;
