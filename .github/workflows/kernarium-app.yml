@@ -54,7 +54,7 @@ jobs:
       - name: Toolchain (brew, time boxed)
         run: |
           export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK=1 HOMEBREW_NO_ENV_HINTS=1
-          for f in autoconf automake libtool pkg-config gettext groff; do
+          for f in autoconf automake libtool pkg-config gettext; do
             if brew list --versions "$f" >/dev/null 2>&1; then
               echo "$f: already present"
               continue
@@ -66,6 +66,24 @@ jobs:
             fi
             echo "::endgroup::"
           done
+
+      - name: Man page toolchain shim
+        # GNU libiconv renders man/iconv.1.html with groff as part of `make all`.
+        # Homebrew has no Intel bottles any more, so `brew install groff` pulls in
+        # icu4c, cairo and gobject-introspection and those fail to build on the
+        # Tier 3 x86_64 image. Automated builds still want a groff, so hand them a
+        # minimal roff-to-HTML renderer that satisfies the rule without dragging in
+        # the whole graphics stack. Only the documentation output is affected.
+        run: |
+          mkdir -p "$RUNNER_TEMP/shims"
+          cat > "$RUNNER_TEMP/shims/groff" <<'SH'
+          #!/bin/sh
+          printf '<html><body><pre>\n'
+          sed -e 's/<\*/</g' -e 's/\*>/>/g' -e 's/^\.[A-Za-z].*$//' -e 's/\\f[BIRP]//g' -e 's/\\&//g'
+          printf '</pre></body></html>\n'
+          SH
+          chmod +x "$RUNNER_TEMP/shims/groff"
+          echo "$RUNNER_TEMP/shims" >> "$GITHUB_PATH"
 
       - name: Toolchain check
         run: |
