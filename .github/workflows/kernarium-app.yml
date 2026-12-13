@@ -15,7 +15,7 @@ jobs:
     env:
       UML_DEVICE_SOFTWARE_GRAPHICS: "1"
       UML_XCFRAMEWORK_DEVICE_ONLY: "1"
-      UML_DEPENDENCY_PREFIX: ${{ github.workspace }}/.build/dependencies/macos-${{ runner.arch == 'X64' && 'x86_64' || 'arm64' }}-26
+      UML_DEPENDENCY_PREFIX: ${{ github.workspace }}/.build/dependencies/macos-native-26
     steps:
       - uses: actions/checkout@v4
 
