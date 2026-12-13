@@ -22,6 +22,7 @@ jobs:
       - name: Sources
         run: |
           set -o pipefail
+          sh dependencies/prepare.sh --product macos --root external/sources 2>&1 | tail -5
           sh dependencies/prepare.sh --product apple-gpu-vulkan-experiment --root external/sources 2>&1 | tail -5
           sh dependencies/prepare.sh --product ios-network --root external/sources 2>&1 | tail -5
           sh dependencies/prepare.sh --archive-manifest dependencies/llvm/archives.tsv 2>&1 | tail -5
