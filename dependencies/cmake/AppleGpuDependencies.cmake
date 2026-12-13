@@ -32,6 +32,13 @@ set(UML_APPLE_GPU_DEPENDENCY_PREFIX
     CACHE PATH
     "Verified Apple GPU prefix: host GL provider, libepoxy, virglrenderer")
 
+# The prefix is verified by the platform it was built for. An iOS build that
+# takes the software variant therefore verifies the ios-software prefix.
+set(_uml_apple_gpu_verify_platform "${UML_APPLE_PLATFORM}")
+if(UML_APPLE_PLATFORM STREQUAL "ios" AND _uml_apple_gpu_software)
+    set(_uml_apple_gpu_verify_platform ios-software)
+endif()
+
 set(_uml_apple_gpu_include "${UML_APPLE_GPU_DEPENDENCY_PREFIX}/include")
 set(_uml_apple_gpu_lib "${UML_APPLE_GPU_DEPENDENCY_PREFIX}/lib")
 set(_uml_apple_gpu_frameworks
@@ -68,7 +75,7 @@ execute_process(
     COMMAND "${CMAKE_COMMAND}"
         -DPREFIX=${UML_APPLE_GPU_DEPENDENCY_PREFIX}
         -DSOURCE_ROOT=${PROJECT_SOURCE_DIR}
-        -DPLATFORM=${UML_APPLE_PLATFORM}
+        -DPLATFORM=${_uml_apple_gpu_verify_platform}
         -P ${CMAKE_CURRENT_LIST_DIR}/VerifyAppleGpuPrefix.cmake
     COMMAND_ERROR_IS_FATAL ANY)
 
@@ -119,7 +126,7 @@ add_custom_target(uml_apple_gpu_prefix_verify
     COMMAND "${CMAKE_COMMAND}"
         -DPREFIX=${UML_APPLE_GPU_DEPENDENCY_PREFIX}
         -DSOURCE_ROOT=${PROJECT_SOURCE_DIR}
-        -DPLATFORM=${UML_APPLE_PLATFORM}
+        -DPLATFORM=${_uml_apple_gpu_verify_platform}
         -P ${CMAKE_CURRENT_LIST_DIR}/VerifyAppleGpuPrefix.cmake
     DEPENDS ${_uml_apple_gpu_inputs}
     COMMENT "Checking the common ${UML_APPLE_PLATFORM} Apple GPU prefix"
