@@ -412,10 +412,22 @@ enum GuestSelection {
 }
 
 enum RootfsImage {
+    /// The desktop image the tools ship. It is the fallback for the default
+    /// name, never a replacement for a name the settings already store.
+    static let desktopDefaultFilename = "kde-20260929-r2.erofs"
+
     /// The accepted KDE desktop image (tools/rootfs/desktop/images.json),
     /// which carries its own session setup. It applies only while the
     /// settings store no name: a stored name, `rootfs.erofs` included, is kept.
-    static let defaultFilename = "kde-20260929-r2.erofs"
+    /// An Android bundle dropped into Documents is preferred over the desktop
+    /// image, so an imported guest boots without a first visit to settings.
+    nonisolated static var defaultFilename: String {
+        let bundles = availableFilenames().filter {
+            ($0 as NSString).pathExtension.lowercased() ==
+                GuestBundle.pathExtension
+        }
+        return bundles.first ?? desktopDefaultFilename
+    }
     static let environmentKey = "KERNARIUM_ROOTFS"
 
     nonisolated static var documentsDirectory: URL {
