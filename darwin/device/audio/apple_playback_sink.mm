@@ -394,7 +394,6 @@ struct Output final {
     }
     return output;
 }
-#endif
 
 enum class EngineStart : std::uint8_t {
     running,

@@ -170,6 +170,8 @@ std::uint8_t aspectRatiosOf(AVCaptureDeviceFormat* format)
         else if ([ratio isEqualToString:AVCaptureAspectRatio4x3]) mask |= aspectRatioBit(CameraAspectRatio::r4x3);
         else if ([ratio isEqualToString:AVCaptureAspectRatio3x4]) mask |= aspectRatioBit(CameraAspectRatio::r3x4);
     }
+#else
+    (void)format;
 #endif
     return mask;
 }
@@ -512,6 +514,7 @@ std::vector<Entry> discover()
         else if ([type isEqualToString:AVCaptureDeviceTypeBuiltInTelephotoCamera]) info.lens = CameraLensKind::telephoto;
         else if (device.virtualDevice) info.lens = CameraLensKind::zoom;
         if (info.position == CameraPosition::external) info.lens = CameraLensKind::external;
+#endif
         info.autofocus = [device isFocusModeSupported:AVCaptureFocusModeContinuousAutoFocus];
         // A front camera's flash is the screen's, which no guest camera unit models.
         info.flash = device.hasFlash && info.position != CameraPosition::front;
