@@ -89,7 +89,8 @@ jobs:
       - name: Package frameworks
         run: |
           set -o pipefail
-          sh scripts/build-xcframework.sh 2>&1 | tail -20
+          # The application loads its runtime through the runtime frameworks
+          # alone; it links no emulator package, so only they are packaged.
           sh scripts/package-device-software-app.sh 2>&1 | tail -30
 
       - name: Build the app
