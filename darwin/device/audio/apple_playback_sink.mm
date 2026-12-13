@@ -340,6 +340,8 @@ struct Output final {
                          error:error];
     }
 #endif
+    // The call without a report writes nothing to it.
+    (void)error;
     [engine connect:player to:engine.mainMixerNode format:format];
     return true;
 }
@@ -350,6 +352,8 @@ struct Output final {
     if (@available(iOS 27.0, *))
         return [player playAndReturnError:error];
 #endif
+    // `play` reports nothing, so no error is written.
+    (void)error;
     // `play` reports nothing, and it returns with the player stopped when its
     // engine stopped between the engine's start and this call, as a change of
     // the format or the route does. What counts is that the player plays.
