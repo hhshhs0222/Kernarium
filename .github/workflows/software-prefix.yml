@@ -24,6 +24,13 @@ jobs:
             --archive-manifest dependencies/llvm/archives.tsv 2>&1 | tail -20
           du -sh .build/dependency-cache/archives 2>/dev/null || true
 
+      - name: Toolchain
+        run: |
+          brew list meson >/dev/null 2>&1 || brew install meson
+          meson --version
+          cmake --version | head -1
+          ninja --version
+
       - name: Build device software prefix
         run: |
           set -o pipefail
