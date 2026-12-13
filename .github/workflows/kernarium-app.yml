@@ -54,7 +54,7 @@ jobs:
       - name: Toolchain (brew, time boxed)
         run: |
           export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK=1 HOMEBREW_NO_ENV_HINTS=1
-          for f in autoconf automake libtool pkg-config gettext; do
+          for f in autoconf libtool pkg-config gettext; do
             if brew list --versions "$f" >/dev/null 2>&1; then
               echo "$f: already present"
               continue
@@ -85,6 +85,28 @@ jobs:
           chmod +x "$RUNNER_TEMP/shims/groff"
           echo "$RUNNER_TEMP/shims" >> "$GITHUB_PATH"
 
+      - name: Toolchain (automake from source)
+        # Homebrew has no Intel bottles and its formula fetches automake from
+        # ftp.gnu.org, which stalls on this runner. automake is a pure Perl
+        # package, so build it from a fast mirror in a few seconds instead.
+        run: |
+          set -e
+          if command -v automake >/dev/null 2>&1; then
+            echo "automake: $(automake --version | head -1)"
+            exit 0
+          fi
+          mkdir -p "$RUNNER_TEMP/toolchain/src"
+          cd "$RUNNER_TEMP/toolchain/src"
+          url=https://mirrors.kernel.org/gnu/automake/automake-1.20.tar.xz
+          curl -fsSL --retry 3 --max-time 120 -o automake.tar.xz "$url"
+          tar -xf automake.tar.xz
+          cd automake-1.20
+          ./configure --prefix="$RUNNER_TEMP/toolchain"
+          make -j 3
+          make install
+          echo "$RUNNER_TEMP/toolchain/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/toolchain/bin/automake" --version | head -1
+
       - name: Toolchain check
         run: |
           export PATH="$HOME/Library/Python/$(python3 -c 'import sys;print("%d.%d" % sys.version_info[:2])')/bin:$HOME/.local/bin:$PATH"
@@ -92,6 +114,8 @@ jobs:
           meson --version
           ninja --version
           autoreconf --version | head -1
+          automake --version | head -1
+          aclocal --version | head -1
           pkg-config --version
           command -v groff || echo "groff absent"
 
