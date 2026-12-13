@@ -35,7 +35,7 @@ jobs:
           mkdir -p .build/kernarium-xcframeworks
           for n in KRuntime_Android_6_18_4K KRuntime_6_18_4K MesaEGL MesaGallium KosmicKrisp HostBattery HostVideoEncoder wrapper; do
             cp "$root/libstub.a" "$root/lib$n.a"
-            rm -rf "$root/inc_$n" && cp -R "$root/include" "$root/inc_$n"
+            rm -rf "$root/inc_$n" && mkdir -p "$root/inc_$n/Stub"
             echo "// stub for $n" > "$root/inc_$n/Stub/$n.h"
             xcodebuild -create-xcframework -library "$root/lib$n.a" -headers "$root/inc_$n" \
               -output ".build/kernarium-xcframeworks/$n.xcframework" >/dev/null
