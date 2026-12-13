@@ -27,6 +27,8 @@ jobs:
       - name: Toolchain
         run: |
           brew list meson >/dev/null 2>&1 || brew install meson
+          python3 -m pip install --user --break-system-packages mako packaging pyyaml 2>/dev/null \
+            || python3 -m pip install --user mako packaging pyyaml
           meson --version
           cmake --version | head -1
           ninja --version
