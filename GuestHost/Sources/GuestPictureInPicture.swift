@@ -114,7 +114,7 @@ private final class RendererFeed: PictureInPictureFeed {
     }
 }
 
-#if __IPHONE_OS_VERSION_MAX_ALLOWED >= 270000
+#if KERNARIUM_IOS27_RECEIVER_FEED
 /// iOS 27: the frames go through the receiver of a render synchronizer that
 /// runs on the host clock, so a frame stamped with the time it is made is due
 /// as it arrives, and each enqueue reports its outcome.
@@ -370,7 +370,7 @@ final class GuestPictureInPicture: NSObject, PictureInPictureWindow {
         guard pictureInPicture == nil else { return }
         configureAudioSession()
         if feed == nil {
-#if __IPHONE_OS_VERSION_MAX_ALLOWED >= 270000
+#if KERNARIUM_IOS27_RECEIVER_FEED
             if #available(iOS 27.0, *) {
                 feed = ReceiverFeed(
                     layer: layer,
