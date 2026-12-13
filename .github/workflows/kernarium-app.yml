@@ -56,6 +56,16 @@ jobs:
             --prefix .build/dependencies/apple-gpu-vulkan-experiment/ios-device-arm64 \
             --work-root .build/gpu-work/ios-software --jobs 3 2>&1 | tail -40
 
+      - name: Save the dependency prefixes
+        if: always()
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            .build/dependencies
+            .build/dependency-cache
+          key: deps-v1
+
       - name: Android kernel artifact
         run: |
           mkdir -p kernel-bundle
