@@ -37,5 +37,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          gh release upload android-bundle-r33 Andarium-Android-r33.kern.zip --clobber
-          gh release view android-bundle-r33 --json assets --jq '.assets[].name'
+          gh release upload -R hhshhs0222/Kernarium android-bundle-r33 \
+            Andarium-Android-r33.kern.zip --clobber
+          gh release view -R hhshhs0222/Kernarium android-bundle-r33 \
+            --json assets --jq '.assets[].name'
