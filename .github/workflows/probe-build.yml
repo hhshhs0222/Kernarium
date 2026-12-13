@@ -23,6 +23,22 @@ jobs:
           sudo xcode-select -s "$newest"
           xcodebuild -version
 
+      - name: Create stub frameworks
+        run: |
+          set -euo pipefail
+          root=$(mktemp -d)
+          echo 'void uml_stub(void) {}' > "$root/stub.c"
+          xcrun --sdk iphoneos clang -arch arm64 -target arm64-apple-ios26.0 -c "$root/stub.c" -o "$root/stub.o"
+          xcrun libtool -static -o "$root/libstub.a" "$root/stub.o"
+          mkdir -p "$root/include/Stub"
+          echo '// stub' > "$root/include/Stub/Stub.h"
+          mkdir -p .build/kernarium-xcframeworks
+          for n in KRuntime_Android_6_18_4K KRuntime_6_18_4K MesaEGL MesaGallium KosmicKrisp HostBattery HostVideoEncoder wrapper; do
+            xcodebuild -create-xcframework -library "$root/libstub.a" -headers "$root/include" \
+              -output ".build/kernarium-xcframeworks/$n.xcframework" >/dev/null
+          done
+          ls .build/kernarium-xcframeworks
+
       - name: Build the app target
         id: build
         continue-on-error: true
