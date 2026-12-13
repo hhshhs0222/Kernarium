@@ -42,12 +42,39 @@ jobs:
           key: deps-v1
           restore-keys: deps-
 
-      - name: Toolchain
+      - name: Toolchain (python)
         run: |
-          brew list meson >/dev/null 2>&1 || brew install meson autoconf automake libtool pkg-config gettext groff
-          python3 -m pip install --user --break-system-packages mako packaging pyyaml 2>/dev/null \
-            || python3 -m pip install --user mako packaging pyyaml
-          cmake --version | head -1; meson --version; ninja --version
+          set -o pipefail
+          python3 -m pip install --user --break-system-packages mako packaging pyyaml meson 2>/dev/null \
+            || python3 -m pip install --user mako packaging pyyaml meson
+          pybin="$HOME/Library/Python/$(python3 -c 'import sys;print("%d.%d" % sys.version_info[:2])')/bin"
+          echo "$pybin" >> "$GITHUB_PATH"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Toolchain (brew, time boxed)
+        run: |
+          export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK=1 HOMEBREW_NO_ENV_HINTS=1
+          for f in autoconf automake libtool pkg-config gettext groff; do
+            if brew list --versions "$f" >/dev/null 2>&1; then
+              echo "$f: already present"
+              continue
+            fi
+            echo "::group::brew install $f"
+            if ! timeout 900 brew install "$f"; then
+              echo "$f: brew install failed or timed out, continuing"
+            fi
+            echo "::endgroup::"
+          done
+
+      - name: Toolchain check
+        run: |
+          export PATH="$HOME/Library/Python/$(python3 -c 'import sys;print("%d.%d" % sys.version_info[:2])')/bin:$HOME/.local/bin:$PATH"
+          cmake --version | head -1
+          meson --version
+          ninja --version
+          autoreconf --version | head -1
+          pkg-config --version
+          command -v groff || echo "groff absent"
 
       - name: Sources
         run: |
