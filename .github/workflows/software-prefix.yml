@@ -12,24 +12,27 @@ jobs:
 
       - name: Materialize pinned sources
         run: |
+          set -o pipefail
           sh dependencies/prepare.sh \
             --product apple-gpu-vulkan-experiment \
-            --root external/sources 2>&1 | tail -40
+            --root external/sources 2>&1 | tail -20
 
-      - name: Report source tree
-        if: always()
+      - name: Fetch pinned archives
         run: |
-          du -sh external/sources 2>/dev/null || true
-          ls external/sources 2>/dev/null | head -20 || true
+          set -o pipefail
+          sh dependencies/prepare.sh \
+            --archive-manifest dependencies/llvm/archives.tsv 2>&1 | tail -20
+          du -sh .build/dependency-cache/archives 2>/dev/null || true
 
       - name: Build device software prefix
         run: |
+          set -o pipefail
           sh dependencies/build-apple-gpu.sh \
             --platform ios-software \
             --source-root external/sources \
             --prefix .build/dependencies/apple-gpu-vulkan-experiment/ios-device-arm64 \
             --work-root .build/gpu-work/ios-software \
-            --jobs 3 2>&1 | tail -80
+            --jobs 3 2>&1 | tail -100
 
       - name: Show prefix
         if: always()
