@@ -132,6 +132,22 @@ ios)
 	MINIMUM_OS_KEY=MinimumOSVersion
 	PREFIX_PLATFORM=ios-device-arm64
 	;;
+ios-software)
+	# The device's software variant: the same CPU rasterizers the Simulator
+	# builds, cross compiled for arm64 iOS so a chip without Metal 4 can still
+	# draw the guest. JIT permission, not the build, decides whether llvmpipe
+	# runs.
+	DEPLOYMENT_TARGET=$IOS_DEPLOYMENT_TARGET
+	SDK_NAME=iphoneos
+	TARGET=arm64-apple-ios$DEPLOYMENT_TARGET
+	EPOXY_SYSTEM=ios
+	SUBSYSTEM=ios
+	CONTRACT_NAME=ios-device-gpu-software-arm64.tsv
+	MINIMUM_OS_KEY=MinimumOSVersion
+	PREFIX_PLATFORM=ios-device-arm64
+	SOFTWARE=1
+	MESA_SOFTWARE_DRIVERS=llvmpipe,softpipe
+	;;
 ios-simulator)
 	DEPLOYMENT_TARGET=$IOS_DEPLOYMENT_TARGET
 	SDK_NAME=iphonesimulator

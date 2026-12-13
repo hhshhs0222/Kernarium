@@ -1,0 +1,45 @@
+name: software-prefix
+
+on:
+  workflow_dispatch:
+
+jobs:
+  software-prefix:
+    runs-on: macos-26
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Materialize pinned sources
+        run: |
+          sh dependencies/prepare.sh \
+            --product apple-gpu-vulkan-experiment \
+            --root external/sources 2>&1 | tail -40
+
+      - name: Report source tree
+        if: always()
+        run: |
+          du -sh external/sources 2>/dev/null || true
+          ls external/sources 2>/dev/null | head -20 || true
+
+      - name: Build device software prefix
+        run: |
+          sh dependencies/build-apple-gpu.sh \
+            --platform ios-software \
+            --source-root external/sources \
+            --prefix .build/dependencies/apple-gpu-vulkan-experiment/ios-device-arm64 \
+            --work-root .build/gpu-work/ios-software \
+            --jobs 3 2>&1 | tail -80
+
+      - name: Show prefix
+        if: always()
+        run: |
+          find .build/dependencies/apple-gpu-vulkan-experiment/ios-device-arm64 -maxdepth 2 2>/dev/null | head -30 || true
+
+      - name: Upload prefix
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gpu-prefix-ios-device-software
+          path: .build/dependencies/apple-gpu-vulkan-experiment/ios-device-arm64
+          if-no-files-found: warn
