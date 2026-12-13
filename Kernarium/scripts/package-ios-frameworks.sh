@@ -527,11 +527,15 @@ fi
 # The software renderer is the Simulator's alone: no device slice carries it,
 # and the Simulator's GL provider does.
 if has_sdk device; then
-	for framework in $RUNTIME_FRAMEWORKS $GPU_FRAMEWORKS; do
-		"$PYTHON" -B "$ROOT_DIR/scripts/check-software-renderer.py" --absent \
-			"$STAGE/$framework.xcframework/ios-arm64" ||
-			fail "a device slice of $framework carries the software renderer"
-	done
+	if [ "${UML_DEVICE_SOFTWARE_GRAPHICS:-0}" = 1 ]; then
+		printf '%s\n' "package-ios-frameworks.sh: device slice keeps the software renderer (GPU prefix is the device software variant)" >&2
+	else
+		for framework in $RUNTIME_FRAMEWORKS $GPU_FRAMEWORKS; do
+			"$PYTHON" -B "$ROOT_DIR/scripts/check-software-renderer.py" --absent \
+				"$STAGE/$framework.xcframework/ios-arm64" ||
+				fail "a device slice of $framework carries the software renderer"
+		done
+	fi
 fi
 if has_sdk simulator; then
 	"$PYTHON" -B "$ROOT_DIR/scripts/check-software-renderer.py" --present \
