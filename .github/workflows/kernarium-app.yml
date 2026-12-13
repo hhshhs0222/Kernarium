@@ -39,8 +39,8 @@ jobs:
           path: |
             .build/dependencies
             .build/dependency-cache
-          key: deps-v1
-          restore-keys: deps-
+          key: deps-v2-${{ runner.os }}-${{ runner.arch }}
+          restore-keys: deps-v2-${{ runner.os }}-
 
       - name: Toolchain (python)
         run: |
@@ -60,8 +60,9 @@ jobs:
               continue
             fi
             echo "::group::brew install $f"
-            if ! timeout 900 brew install "$f"; then
-              echo "$f: brew install failed or timed out, continuing"
+            # macOS has no coreutils timeout; brew itself is bounded by the job limit.
+            if ! brew install "$f"; then
+              echo "$f: brew install failed, continuing"
             fi
             echo "::endgroup::"
           done
