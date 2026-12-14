@@ -127,13 +127,6 @@ arm64|aarch64|arm64e) HOST_ARCH=arm64 ;;
 x86_64) HOST_ARCH=x86_64 ;;
 *) fail "unsupported host architecture: $(uname -m)" ;;
 esac
-# FEXCore configures only for arm64 hosts unless its own x86-64 host escape
-# hatch is enabled. FEXCore is a macOS-only product: the iOS runtime never
-# links it, but the shared dependency prefix still builds it on every host.
-FEX_HOST_ARG=
-if [ "$HOST_ARCH" = x86_64 ]; then
-	FEX_HOST_ARG=-DENABLE_X86_HOST_DEBUG=ON
-fi
 
 . "$ROOT_DIR/dependencies/build-common.sh"
 
@@ -463,6 +456,7 @@ cmake_setup "$ROOT_DIR/dependencies/softfloat" "$BUILDS/softfloat" \
 	-DUML_FEX_SOURCE_DIR="$SOURCES/fex"
 cmake_build_install "$BUILDS/softfloat"
 
+if [ "$HOST_ARCH" = arm64 ]; then
 printf '%s\n' "building FEXCore FEX-2610 with fmt 12.2.1 and xxHash 0.8.3"
 # FEX builds fmt, xxHash, and unordered_dense as its own submodules, which the
 # verified rows fill in. Only FEXCore and those libraries are built: the
@@ -484,7 +478,6 @@ cmake_setup "$SOURCES/fex" "$BUILDS/fex" \
 	-DTUNE_CPU=none -DTUNE_ARCH=generic \
 	-DHAS_CLANG_PRESERVE_ALL=OFF \
 	-DENABLE_LTO=OFF -DENABLE_CCACHE=OFF \
-	$FEX_HOST_ARG \
 	-DENABLE_FEX_ALLOCATOR=OFF -DENABLE_JEMALLOC_GLIBC_ALLOC=OFF \
 	-DENABLE_OFFLINE_TELEMETRY=OFF -DENABLE_GDB_SYMBOLS=OFF \
 	-DBUILD_TESTING=OFF -DBUILD_FEXCONFIG=OFF -DBUILD_THUNKS=OFF \
@@ -508,6 +501,14 @@ $RSYNC -a "$BUILDS/fex/include/FEXCore/" "$STAGE/include/FEXCore/"
 $RSYNC -a "$SOURCES/fmt/include/fmt/" "$STAGE/include/fmt/"
 $RSYNC -a "$SOURCES/unordered-dense/include/ankerl/" "$STAGE/include/ankerl/"
 $INSTALL -p -m 0644 "$SOURCES/xxhash/xxhash.h" "$STAGE/include/"
+else
+	# FEXCore only backs the macOS-only x86-64 guest JIT, whose published
+	# headers and archives are defined for an arm64 host. No iOS product, and
+	# nothing in the device runtime, links it, so an x86-64 host skips the
+	# build instead of shipping archives that disagree with the import
+	# definitions. SoftFloat and Cephes above stay: the gadget engine uses them.
+	printf '%s\n' "skipping FEXCore on an x86-64 host: it is the arm64-host x86-64 JIT engine only"
+fi
 
 # The emulator imports exact archives and headers rather than upstream CMake
 # packages.  Remove unused exports because they can serialize build-only paths
